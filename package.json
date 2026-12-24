@@ -1,0 +1,19 @@
+{
+  "name": "ctxkit",
+  "version": "0.1.0",
+  "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
+  "type": "module",
+  "bin": {
+    "morph": "bin/morph.js",
+    "ctxkit": "bin/morph.js"
+  },
+  "files": ["bin", "src"],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": ["cli", "llm", "context", "markdown", "codebase", "prompt"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
