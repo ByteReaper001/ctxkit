@@ -1,50 +1,37 @@
-# morphctx
+# loompack
 
 Local-first CLI that turns your codebase into one LLM-ready Markdown file (`context.md`) with a single command. No accounts, no servers, no paid APIs.
 
 ```bash
-npx morphctx
+npx loompack
 ```
-
-## Features
-
-- Packs the whole project into one Markdown file with a directory tree and fenced source blocks
-- Respects `.gitignore` and skips junk folders, lockfiles, and binary files
-- Redacts common secrets by default (AWS, GitHub, Slack, Google, Stripe keys, private key blocks, assigned passwords)
-- Estimates token counts and shows the largest files with `--stats`
-- Packs only changed files with `--diff`
-- Interactive menu when you run `morph` with no arguments
 
 ## Install
 
 ```bash
-npm install -g morphctx
-morph --version
-```
-
-Or run it without installing:
-
-```bash
-npx morphctx
+npm install -g loompack
+loom --version
 ```
 
 ## Usage
 
 ```bash
-morph                          # pack the whole project
-morph --diff                   # only files changed since HEAD
-morph --stats                  # also print the top 5 largest files by tokens
-morph --tree                   # print the file tree
-morph -o review.md             # write to a different file
-morph --include "src/**"       # keep only matching paths
-morph --exclude "**/*.test.js" # drop matching paths
+loom                           # pack the whole project
+loom --diff                    # only files changed since HEAD
+loom --stats                   # also print the top 5 largest files by tokens
+loom --tree                    # print the file tree
+loom -o review.md              # write to a different file
+loom --include "src/**"        # keep only matching paths
+loom --exclude "**/*.test.js"  # drop matching paths
 ```
+
+Run `loom` with no arguments in a terminal to open the interactive menu.
 
 ## Options
 
 | Command | What it does |
 |---|---|
-| `morph` | Packs the whole project into an LLM-ready Markdown file |
+| `loom` | Packs the whole project into an LLM-ready Markdown file |
 | `--diff` | Pack only files changed since HEAD |
 | `--stats` | Print the top 5 largest files by estimated tokens |
 | `--tree` | Print the included file tree to stdout |
@@ -58,17 +45,17 @@ morph --exclude "**/*.test.js" # drop matching paths
 ## Limits
 
 - **Redaction is pattern-based.** It catches common formats but can miss unusual secrets. Review `context.md` before sharing it.
-- **Token counts are estimates** (about 4 characters per token), not the exact count for any model.
-- **`--diff` covers tracked files.** Brand-new files appear in a plain `morph` run but not in `--diff` until you `git add` them.
+- **Token counts are estimates** (about 4 characters per token), not exact counts for any model.
+- **`--diff` covers tracked files.** New files appear in a plain run but not in `--diff` until you `git add` them.
 
 ## Development
 
 ```bash
-git clone https://github.com/ByteReaper001/morphctx.git
-cd morphctx
+git clone https://github.com/ByteReaper001/loompack.git
+cd loompack
 npm install
 npm test
-node bin/morph.js
+node bin/loom.js
 ```
 
 ## License
