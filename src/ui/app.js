@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { Banner, ART_ROWS } from "./banner.js";
+import { MemoBanner, ART_ROWS } from "./banner.js";
 import { COMMANDS, MENU } from "./commands.js";
 import { GradientText, PALETTE } from "./theme.js";
 
@@ -84,12 +84,16 @@ function App() {
   const [busy, setBusy] = useState(null);
   const [result, setResult] = useState(null);
 
+  // Ink redraws the whole screen when content is taller than the window,
+  // which is what causes the flicker. Show the full command list only when
+  // the window is tall enough to hold everything.
+  const rows = process.stdout.rows ?? 60;
+  const showCommands = rows >= 56;
+
   async function runArgs(label, args) {
     setBusy(label);
     setResult(null);
     try {
-      // Runs the real CLI as a child process with piped output, so it packs
-      // instead of opening this menu again.
       const { stdout, stderr } = await execFileAsync(
         process.execPath,
         [BIN, ...args],
@@ -108,14 +112,12 @@ function App() {
   function submit() {
     const typed = buffer.trim();
 
-    // Empty prompt: run the highlighted menu item.
     if (!typed) {
       const item = MENU[selected];
       if (item.quit) return exit();
       return runArgs(item.label, item.args);
     }
 
-    // Typed command: run whatever the user wrote, without leaving the app.
     const tokens = tokenize(typed);
     if (tokens[0] === "loom") tokens.shift();
     const first = tokens[0];
@@ -163,9 +165,9 @@ function App() {
 
   return h(
     Box,
-    { flexDirection: "column", paddingX: 2, paddingY: 1 },
+    { flexDirection: "column", paddingX: 2 },
 
-    h(Banner, { version: pkg.version, revealed }),
+    h(MemoBanner, { version: pkg.version, revealed }),
 
     h(
       Box,
@@ -184,17 +186,23 @@ function App() {
     busy ? h(Box, { marginTop: 1 }, h(Spinner, { label: `${busy}...` })) : null,
     result ? h(ResultBox, result) : null,
 
-    h(
-      Box,
-      { flexDirection: "column", marginTop: 1 },
-      h(GradientText, {
-        text: "Commands",
-        from: PALETTE.accent,
-        to: PALETTE.title[1],
-        bold: true,
-      }),
-      ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))
-    ),
+    showCommands
+      ? h(
+          Box,
+          { flexDirection: "column", marginTop: 1 },
+          h(GradientText, {
+            text: "Commands",
+            from: PALETTE.accent,
+            to: PALETTE.title[1],
+            bold: true,
+          }),
+          ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))
+        )
+      : h(
+          Text,
+          { dimColor: true },
+          "Window is short: enlarge it to see all commands."
+        ),
 
     h(
       Box,
