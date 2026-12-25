@@ -21,6 +21,10 @@
     "codebase",
     "prompt"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ByteReaper001/morphctx.git"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=18"
