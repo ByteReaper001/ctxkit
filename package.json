@@ -1,11 +1,10 @@
 {
-  "name": "morphctx"
+  "name": "morphctx",
   "version": "0.1.0",
   "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
   "type": "module",
   "bin": {
-    "morph": "bin/morph.js",
-    "ctxkit": "bin/morph.js"
+    "morph": "bin/morph.js"
   },
   "files": [
     "bin",
@@ -25,6 +24,9 @@
   "license": "MIT",
   "engines": {
     "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "ignore": "^7.0.18"
