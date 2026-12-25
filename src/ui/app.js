@@ -10,7 +10,7 @@ import { GradientText, PALETTE } from "./theme.js";
 
 const h = React.createElement;
 const execFileAsync = promisify(execFile);
-const BIN = fileURLToPath(new URL("../../bin/morph.js", import.meta.url));
+const BIN = fileURLToPath(new URL("../../bin/loom.js", import.meta.url));
 const pkg = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8")
 );
@@ -57,7 +57,7 @@ function CommandRow({ usage, description }) {
   return h(
     Text,
     null,
-    h(Text, { color: PALETTE.command }, `  morph ${usage.padEnd(22)}`),
+    h(Text, { color: PALETTE.command }, `  loom ${usage.padEnd(22)}`),
     h(Text, { dimColor: true }, `--- ${description}`)
   );
 }
@@ -117,7 +117,7 @@ function App() {
 
     // Typed command: run whatever the user wrote, without leaving the app.
     const tokens = tokenize(typed);
-    if (tokens[0] === "morph") tokens.shift();
+    if (tokens[0] === "loom") tokens.shift();
     const first = tokens[0];
     setBuffer("");
 
@@ -126,7 +126,7 @@ function App() {
       setResult(null);
       return undefined;
     }
-    return runArgs(`morph ${tokens.join(" ")}`, tokens);
+    return runArgs(`loom ${tokens.join(" ")}`, tokens);
   }
 
   useInput((input, key) => {
@@ -207,7 +207,7 @@ function App() {
       h(
         Text,
         null,
-        h(Text, { color: PALETTE.accent, bold: true }, "morph ❯ "),
+        h(Text, { color: PALETTE.accent, bold: true }, "loom ❯ "),
         h(Text, null, buffer),
         h(Text, { color: PALETTE.accent }, "▌")
       )
