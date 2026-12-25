@@ -1,44 +1,99 @@
 import React from "react";
-import { Text } from "ink";
+import { Box, Text } from "ink";
+import { GradientText, PALETTE } from "./theme.js";
 
 const h = React.createElement;
 
-export const PALETTE = {
-  title: ["#00E5FF", "#7C4DFF"],
-  ctx: ["#FFD60A", "#FF6B6B"],
-  logo: ["#00E5FF", "#7C4DFF"],
-  tagline: ["#00E5FF", "#FF6B6B"],
-  accent: "#00E5FF",
-  command: "#69F0AE",
-  ok: "#69F0AE",
-  error: "#FF5252",
-};
+export const ART_ROWS = 6;
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+const MORPH = [
+  "███╗   ███╗ ██████╗ ██████╗ ██████╗ ██╗  ██╗",
+  "████╗ ████║██╔═══██╗██╔══██╗██╔══██╗██║  ██║",
+  "██╔████╔██║██║   ██║██████╔╝██████╔╝███████║",
+  "██║╚██╔╝██║██║   ██║██╔══██╗██╔═══╝ ██╔══██║",
+  "██║ ╚═╝ ██║╚██████╔╝██║  ██║██║     ██║  ██║",
+  "╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝",
+];
 
-export function mix(from, to, t) {
-  const a = hexToRgb(from);
-  const b = hexToRgb(to);
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
-}
+const CTX = [
+  " ██████╗████████╗██╗  ██╗",
+  "██╔════╝╚══██╔══╝╚██╗██╔╝",
+  "██║        ██║    ╚███╔╝ ",
+  "██║        ██║    ██╔██╗ ",
+  "╚██████╗   ██║   ██╔╝ ██╗",
+  " ╚═════╝   ╚═╝   ╚═╝  ╚═╝",
+];
 
-// Colors each character along a diagonal: down the rows and across the columns.
-export function GradientText({ text, from, to, bold = false, row = 0, rows = 1 }) {
-  const chars = [...text];
-  const last = Math.max(chars.length - 1, 1);
+// The logo: a morph glyph that turns code into a markdown file.
+const LOGO = [
+  "   ╭───────╮",
+  " ──┤ ◆ ▶ ◆ ├──▶ .md",
+  "   ╰───────╯",
+];
+
+export function Banner({ version, revealed = ART_ROWS }) {
+  const taglineShown = revealed >= ART_ROWS;
+
   return h(
-    Text,
-    { bold },
-    ...chars.map((ch, x) => {
-      const t =
-        rows > 1
-          ? (row / (rows - 1)) * 0.5 + (x / last) * 0.5
-          : x / last;
-      return h(Text, { key: x, color: mix(from, to, t) }, ch);
-    })
+    Box,
+    { flexDirection: "column" },
+
+    h(
+      Box,
+      { flexDirection: "column", marginBottom: 1 },
+      ...LOGO.map((line, i) =>
+        h(GradientText, {
+          key: `logo${i}`,
+          text: line,
+          from: PALETTE.logo[0],
+          to: PALETTE.logo[1],
+          row: i,
+          rows: LOGO.length,
+        })
+      )
+    ),
+
+    ...MORPH.map((line, i) =>
+      i < revealed
+        ? h(
+            Box,
+            { key: `art${i}` },
+            h(GradientText, {
+              text: line,
+              from: PALETTE.title[0],
+              to: PALETTE.title[1],
+              row: i,
+              rows: ART_ROWS,
+              bold: true,
+            }),
+            h(Text, null, "  "),
+            h(GradientText, {
+              text: CTX[i],
+              from: PALETTE.ctx[0],
+              to: PALETTE.ctx[1],
+              row: i,
+              rows: ART_ROWS,
+              bold: true,
+            })
+          )
+        : null
+    ),
+
+    taglineShown
+      ? h(
+          Box,
+          { flexDirection: "column", marginTop: 1 },
+          h(GradientText, {
+            text: `v${version} . Local-First . Zero-Config. Redacts credentials`,
+            from: PALETTE.tagline[0],
+            to: PALETTE.tagline[1],
+          }),
+          h(
+            Text,
+            { color: "white" },
+            "Local-first CLI that turns your codebase into LLM-ready context"
+          )
+        )
+      : null
   );
 }
