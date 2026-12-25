@@ -9,10 +9,10 @@ import { NotAGitRepoError } from "./git.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8"));
 
-const HELP = `morph - turn a codebase into one LLM-ready Markdown file
+const HELP = `loom - turn a codebase into one LLM-ready Markdown file
 
 Usage:
-  morph [options]
+  loom [options]
 
 Options:
   --diff                 Pack only files changed since HEAD
@@ -100,8 +100,8 @@ export async function run(argv) {
     options = parseArgs(argv);
   } catch (err) {
     if (err instanceof UsageError) {
-      console.error(`morph: ${err.message}`);
-      console.error("Run 'morph --help' for usage.");
+      console.error(`loom: ${err.message}`);
+      console.error("Run 'loom --help' for usage.");
       process.exit(1);
     }
     throw err;
@@ -123,7 +123,7 @@ export async function run(argv) {
     await renderContext(filtered, options);
   } catch (err) {
     if (err instanceof NotAGitRepoError) {
-      console.error(`morph: ${err.message}`);
+      console.error(`loom: ${err.message}`);
       process.exit(1);
     }
     throw err;
