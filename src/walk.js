@@ -1,6 +1,7 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import ignore from "ignore";
+import { changedFiles } from "./git.js";
 
 const DEFAULT_SKIP_DIRS = new Set([
   ".git", "node_modules", "dist", "build", "coverage", ".next", ".cache", ".venv", "__pycache__",
@@ -29,7 +30,9 @@ async function isBinary(path) {
 
 export async function walkProject(options = {}, root = process.cwd()) {
   const ig = await loadGitignore(root);
-  const outputPath = options.output ? relative(root, join(root, options.output)) : null;
+  const outputPath = options.output
+    ? relative(root, join(root, options.output)).split(sep).join("/")
+    : null;
   const files = [];
 
   async function visit(dir) {
@@ -49,7 +52,7 @@ export async function walkProject(options = {}, root = process.cwd()) {
       if (!entry.isFile()) continue;
       if (DEFAULT_SKIP_FILES.has(entry.name)) continue;
       if (ig.ignores(rel)) continue;
-      if (outputPath && rel === outputPath.split(sep).join("/")) continue;
+      if (outputPath && rel === outputPath) continue;
       if (await isBinary(fullPath)) continue;
 
       files.push(rel);
@@ -57,5 +60,12 @@ export async function walkProject(options = {}, root = process.cwd()) {
   }
 
   await visit(root);
-  return files.sort();
+  const sorted = files.sort();
+
+  if (options.diff) {
+    const changed = await changedFiles(root);
+    return sorted.filter((file) => changed.has(file));
+  }
+
+  return sorted;
 }
