@@ -9,5 +9,5 @@ export function tokenize(files) {
   return files.map(({ path, content }) => ({
     path,
     tokens: estimateTokens(content),
-  }));
+}));
 }
