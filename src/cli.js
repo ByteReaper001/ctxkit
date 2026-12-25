@@ -87,6 +87,14 @@ export function parseArgs(argv) {
 }
 
 export async function run(argv) {
+  // No arguments in a real terminal: open the interactive menu.
+  // Scripts and piped runs still pack, and flags behave exactly as before.
+  if (argv.length === 0 && process.stdout.isTTY) {
+    const { launchUI } = await import("./ui/app.js");
+    await launchUI();
+    return;
+  }
+
   let options;
   try {
     options = parseArgs(argv);
