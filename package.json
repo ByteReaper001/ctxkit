@@ -29,6 +29,8 @@
     "access": "public"
   },
   "dependencies": {
-    "ignore": "^7.0.18"
+    "ignore": "^7.0.18",
+    "ink": "^5.2.1",
+    "react": "^18.3.1"
   }
 }
