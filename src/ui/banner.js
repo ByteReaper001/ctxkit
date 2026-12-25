@@ -97,3 +97,4 @@ export function Banner({ version, revealed = ART_ROWS }) {
       : null
   );
 }
+export const MemoBanner = React.memo(Banner);
