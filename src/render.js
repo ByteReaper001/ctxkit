@@ -1,6 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { redact } from "./redact.js";
+import { estimateTokens } from "./tokens.js";
+import { printStats } from "./stats.js";
 
 const EXT_LANG = {
   js: "javascript", mjs: "javascript", cjs: "javascript", ts: "typescript", tsx: "tsx", jsx: "jsx",
@@ -62,15 +64,21 @@ export async function renderContext(files, options = {}, root = process.cwd()) {
     process.stdout.write(tree + "\n");
   }
 
-  const sections = [];
+  // One read per file: redact (unless disabled), then count tokens on exactly what gets written.
+  const results = [];
   for (const file of files) {
-        const raw = await readFile(join(root, file), "utf8");
+    const raw = await readFile(join(root, file), "utf8");
     const content = options.redact === false ? raw : redact(raw).content;
-    const fence = fenceFor(content);
-    const lang = languageFor(file);
-    sections.push(`## \`${file}\`\n\n${fence}${lang}\n${content}\n${fence}\n`);
+    results.push({ path: file, content, tokens: estimateTokens(content) });
   }
 
+  const sections = results.map(({ path, content }) => {
+    const fence = fenceFor(content);
+    const lang = languageFor(path);
+    return `## \`${path}\`\n\n${fence}${lang}\n${content}\n${fence}\n`;
+  });
+
+  const output = options.output ?? "context.md";
   const markdown = [
     `# Project context`,
     ``,
@@ -80,11 +88,15 @@ export async function renderContext(files, options = {}, root = process.cwd()) {
     tree,
     "```",
     ``,
-    `## Files (${files.length})`,
+    `## Files (${results.length})`,
     ``,
     ...sections,
   ].join("\n");
 
-  await writeFile(join(root, options.output ?? "context.md"), markdown, "utf8");
-  console.log(`Wrote ${options.output ?? "context.md"} (${files.length} files)`);
+  await writeFile(join(root, output), markdown, "utf8");
+  console.log(`Wrote ${output} (${results.length} files)`);
+
+  if (options.stats) {
+    printStats(results);
+  }
 }
