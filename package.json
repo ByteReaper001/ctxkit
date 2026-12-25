@@ -4,7 +4,7 @@
   "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
   "type": "module",
   "bin": {
-    "ctx": "bin/ctx.js"
+    "loom": "bin/loom.js"
   },
   "files": [
     "bin",
