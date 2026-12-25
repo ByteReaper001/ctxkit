@@ -4,8 +4,9 @@ import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { Banner } from "./banner.js";
+import { Banner, ART_ROWS } from "./banner.js";
 import { COMMANDS, MENU } from "./commands.js";
+import { GradientText, PALETTE } from "./theme.js";
 
 const h = React.createElement;
 const execFileAsync = promisify(execFile);
@@ -15,46 +16,120 @@ const pkg = JSON.parse(
 );
 const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
+// Splits a typed line into arguments, keeping quoted patterns together.
+function tokenize(line) {
+  const out = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m;
+  while ((m = re.exec(line)) !== null) out.push(m[1] ?? m[2] ?? m[3]);
+  return out;
+}
+
+// Reveals one banner row per tick for the opening animation.
+function useReveal(steps) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown >= steps) return undefined;
+    const t = setTimeout(() => setShown((s) => s + 1), 80);
+    return () => clearTimeout(t);
+  }, [shown, steps]);
+  return shown;
+}
+
 function Spinner({ label }) {
   const [frame, setFrame] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setFrame((f) => (f + 1) % FRAMES.length), 80);
     return () => clearInterval(timer);
   }, []);
-  return h(Text, { color: "cyan" }, `${FRAMES[frame]} ${label}`);
+  return h(Text, { color: PALETTE.accent }, `${FRAMES[frame]} ${label}`);
 }
 
 function MenuRow({ label, active }) {
   return h(
     Text,
-    { color: active ? "cyan" : undefined, bold: active },
+    { color: active ? PALETTE.accent : undefined, bold: active },
     `${active ? "▶" : " "} ${label}`
   );
 }
 
 function CommandRow({ usage, description }) {
-  return h(Text, null,
-    h(Text, { color: "green" }, `  morph ${usage.padEnd(24)}`),
-    h(Text, { dimColor: true }, `--- ${description}`));
+  return h(
+    Text,
+    null,
+    h(Text, { color: PALETTE.command }, `  morph ${usage.padEnd(22)}`),
+    h(Text, { dimColor: true }, `--- ${description}`)
+  );
 }
 
 function ResultBox({ ok, text }) {
-  return h(Box, {
-    marginTop: 1,
-    borderStyle: "round",
-    borderColor: ok ? "green" : "red",
-    paddingX: 1,
-    flexDirection: "column",
-  }, h(Text, null, text || "(no output)"));
+  return h(
+    Box,
+    {
+      marginTop: 1,
+      borderStyle: "round",
+      borderColor: ok ? PALETTE.ok : PALETTE.error,
+      paddingX: 1,
+      flexDirection: "column",
+    },
+    h(Text, null, text || "(no output)")
+  );
 }
 
 function App() {
   const { exit } = useApp();
+  const revealed = useReveal(ART_ROWS);
   const [selected, setSelected] = useState(0);
+  const [buffer, setBuffer] = useState("");
   const [busy, setBusy] = useState(null);
   const [result, setResult] = useState(null);
 
-  useInput(async (input, key) => {
+  async function runArgs(label, args) {
+    setBusy(label);
+    setResult(null);
+    try {
+      // Runs the real CLI as a child process with piped output, so it packs
+      // instead of opening this menu again.
+      const { stdout, stderr } = await execFileAsync(
+        process.execPath,
+        [BIN, ...args],
+        { cwd: process.cwd() }
+      );
+      setResult({ ok: true, text: (stdout + stderr).trim() });
+    } catch (err) {
+      setResult({
+        ok: false,
+        text: String(err.stderr || err.stdout || err.message).trim(),
+      });
+    }
+    setBusy(null);
+  }
+
+  function submit() {
+    const typed = buffer.trim();
+
+    // Empty prompt: run the highlighted menu item.
+    if (!typed) {
+      const item = MENU[selected];
+      if (item.quit) return exit();
+      return runArgs(item.label, item.args);
+    }
+
+    // Typed command: run whatever the user wrote, without leaving the app.
+    const tokens = tokenize(typed);
+    if (tokens[0] === "morph") tokens.shift();
+    const first = tokens[0];
+    setBuffer("");
+
+    if (first === "exit" || first === "quit") return exit();
+    if (first === "clear") {
+      setResult(null);
+      return undefined;
+    }
+    return runArgs(`morph ${tokens.join(" ")}`, tokens);
+  }
+
+  useInput((input, key) => {
     if (busy) return;
 
     if (key.upArrow) {
@@ -65,52 +140,85 @@ function App() {
       setSelected((s) => (s + 1) % MENU.length);
       return;
     }
-    if (input === "q" || key.escape) {
-      exit();
+    if (key.tab) {
+      setBuffer(MENU[selected].args?.join(" ") ?? "");
+      return;
+    }
+    if (key.escape) {
+      setBuffer("");
       return;
     }
     if (key.return) {
-      const item = MENU[selected];
-      if (item.quit) {
-        exit();
-        return;
-      }
-      setBusy(item.label);
-      setResult(null);
-      try {
-        // Run the real CLI as a child process. Its output is piped, so it packs
-        // instead of opening this menu again.
-        const { stdout, stderr } = await execFileAsync(
-          process.execPath,
-          [BIN, ...item.args],
-          { cwd: process.cwd() }
-        );
-        setResult({ ok: true, text: (stdout + stderr).trim() });
-      } catch (err) {
-        setResult({ ok: false, text: String(err.stderr || err.message || "Failed").trim() });
-      }
-      setBusy(null);
+      submit();
+      return;
+    }
+    if (key.backspace || key.delete) {
+      setBuffer((b) => b.slice(0, -1));
+      return;
+    }
+    if (input && !key.ctrl && !key.meta) {
+      setBuffer((b) => b + input);
     }
   });
 
-  return h(Box, { flexDirection: "column", paddingX: 2, paddingY: 1 },
-    h(Banner, { version: pkg.version }),
+  return h(
+    Box,
+    { flexDirection: "column", paddingX: 2, paddingY: 1 },
 
-    h(Box, { flexDirection: "column", marginTop: 1 },
-      h(Text, { bold: true, color: "yellow" }, "What do you want to do with this project?"),
+    h(Banner, { version: pkg.version, revealed }),
+
+    h(
+      Box,
+      { flexDirection: "column", marginTop: 1 },
+      h(GradientText, {
+        text: "What do you want to do with this project?",
+        from: PALETTE.accent,
+        to: PALETTE.title[1],
+        bold: true,
+      }),
       ...MENU.map((item, i) =>
         h(MenuRow, { key: item.label, label: item.label, active: i === selected })
-      )),
+      )
+    ),
 
     busy ? h(Box, { marginTop: 1 }, h(Spinner, { label: `${busy}...` })) : null,
     result ? h(ResultBox, result) : null,
 
-    h(Box, { flexDirection: "column", marginTop: 1 },
-      h(Text, { bold: true, color: "yellow" }, "Commands"),
-      ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))),
+    h(
+      Box,
+      { flexDirection: "column", marginTop: 1 },
+      h(GradientText, {
+        text: "Commands",
+        from: PALETTE.accent,
+        to: PALETTE.title[1],
+        bold: true,
+      }),
+      ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))
+    ),
 
-    h(Box, { marginTop: 1 },
-      h(Text, { dimColor: true }, "↑↓ navigate · ↵ run · q quit")));
+    h(
+      Box,
+      {
+        marginTop: 1,
+        borderStyle: "round",
+        borderColor: PALETTE.accent,
+        paddingX: 1,
+      },
+      h(
+        Text,
+        null,
+        h(Text, { color: PALETTE.accent, bold: true }, "morph ❯ "),
+        h(Text, null, buffer),
+        h(Text, { color: PALETTE.accent }, "▌")
+      )
+    ),
+
+    h(
+      Text,
+      { dimColor: true },
+      "↑↓ choose · Tab fill · ↵ run · Esc clear · type exit to quit"
+    )
+  );
 }
 
 export async function launchUI() {
