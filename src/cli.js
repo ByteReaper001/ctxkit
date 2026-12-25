@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { walkProject } from "./walk.js";
+import { applyFilters } from "./filters.js";
+import { renderContext } from "./render.js";
+import { NotAGitRepoError } from "./git.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(here, "..", "package.json"), "utf8"));
@@ -26,6 +30,8 @@ const VALUE_FLAGS = new Set(["-o", "--output", "--include", "--exclude"]);
 const BOOLEAN_FLAGS = new Set([
   "--diff", "--stats", "--tree", "--no-redact", "-h", "--help", "-v", "--version",
 ]);
+
+class UsageError extends Error {}
 
 export function parseArgs(argv) {
   const options = {
@@ -80,8 +86,6 @@ export function parseArgs(argv) {
   return options;
 }
 
-class UsageError extends Error {}
-
 export async function run(argv) {
   let options;
   try {
@@ -105,15 +109,15 @@ export async function run(argv) {
     return;
   }
 
-  if (options.diff && options.include.length === 0 && options.exclude.length === 0) {
-    // no-op guard kept simple; real diff filtering happens in git.js
+  try {
+    const files = await walkProject(options);
+    const filtered = applyFilters(files, options);
+    await renderContext(filtered, options);
+  } catch (err) {
+    if (err instanceof NotAGitRepoError) {
+      console.error(`morph: ${err.message}`);
+      process.exit(1);
+    }
+    throw err;
   }
-
-  const { walkProject } = await import("./walk.js");
-  const { applyFilters } = await import("./filters.js");
-  const { renderContext } = await import("./render.js");
-
-  const files = await walkProject(options);
-  const filtered = applyFilters(files, options);
-  await renderContext(filtered, options);
 }
