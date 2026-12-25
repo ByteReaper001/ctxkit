@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { redact } from "./redact.js";
 
 const EXT_LANG = {
   js: "javascript", mjs: "javascript", cjs: "javascript", ts: "typescript", tsx: "tsx", jsx: "jsx",
@@ -63,7 +64,8 @@ export async function renderContext(files, options = {}, root = process.cwd()) {
 
   const sections = [];
   for (const file of files) {
-    const content = await readFile(join(root, file), "utf8");
+        const raw = await readFile(join(root, file), "utf8");
+    const content = options.redact === false ? raw : redact(raw).content;
     const fence = fenceFor(content);
     const lang = languageFor(file);
     sections.push(`## \`${file}\`\n\n${fence}${lang}\n${content}\n${fence}\n`);
