@@ -1,6 +1,6 @@
 {
   "name": "morphctx",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
   "type": "module",
   "bin": {
