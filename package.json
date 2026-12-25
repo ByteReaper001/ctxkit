@@ -1,40 +1,40 @@
 {
  "name": "@kchaitanya/loompack",
-  "version": "0.3.0",
-  "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
-  "type": "module",
-  "bin": {
-    "loom": "bin/loom.js"
-  },
-  "files": [
-    "bin",
-    "src"
-  ],
-  "scripts": {
-    "test": "node --test"
-  },
-  "keywords": [
-    "cli",
-    "llm",
-    "context",
-    "markdown",
-    "codebase",
-    "prompt"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ByteReaper001/loompack.git"
-  },
-  "license": "MIT",
-  "engines": {
-    "node": ">=18"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "dependencies": {
-    "ignore": "^7.0.18",
-    "ink": "^5.2.1",
-    "react": "^18.3.1"
-  }
+ "version": "0.3.1",
+ "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
+ "type": "module",
+ "bin": {
+  "loom": "bin/loom.js"
+ },
+ "files": [
+  "bin",
+  "src"
+ ],
+ "scripts": {
+  "test": "node --test"
+ },
+ "keywords": [
+  "cli",
+  "llm",
+  "context",
+  "markdown",
+  "codebase",
+  "prompt"
+ ],
+ "repository": {
+  "type": "git",
+  "url": "git+https://github.com/ByteReaper001/loompack.git"
+ },
+ "license": "MIT",
+ "engines": {
+  "node": ">=18"
+ },
+ "publishConfig": {
+  "access": "public"
+ },
+ "dependencies": {
+  "ignore": "^7.0.18",
+  "ink": "^5.2.1",
+  "react": "^18.3.1"
+ }
 }
