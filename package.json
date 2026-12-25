@@ -1,5 +1,5 @@
 {
-  "name": "loompack",
+ "name": "@kchaitanya/loompack",
   "version": "0.3.0",
   "description": "Local-first CLI that turns a codebase into one LLM-ready Markdown file (context.md) with a single command.",
   "type": "module",
