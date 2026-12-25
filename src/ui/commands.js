@@ -7,6 +7,7 @@ export const MENU = [
 ];
 
 export const COMMANDS = [
+  { usage: "", description: "Packs the whole project into llmready md file" },
   { usage: "--diff", description: "Pack only files changed since HEAD" },
   { usage: "--stats", description: "Print the top 5 largest files by estimated tokens" },
   { usage: "--tree", description: "Print the included file tree to stdout" },
