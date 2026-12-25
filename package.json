@@ -7,13 +7,26 @@
     "morph": "bin/morph.js",
     "ctxkit": "bin/morph.js"
   },
-  "files": ["bin", "src"],
+  "files": [
+    "bin",
+    "src"
+  ],
   "scripts": {
     "test": "node --test test/"
   },
-  "keywords": ["cli", "llm", "context", "markdown", "codebase", "prompt"],
+  "keywords": [
+    "cli",
+    "llm",
+    "context",
+    "markdown",
+    "codebase",
+    "prompt"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "ignore": "^7.0.18"
   }
 }
