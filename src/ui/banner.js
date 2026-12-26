@@ -24,14 +24,15 @@ const PACK = [
   "╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝",
 ];
 
-// The logo: a loom frame with a thread running out to a markdown file.
+// Your logo, kept exactly as designed.
 const LOGO = [
-  "   ╭───────╮",
-  " ──┤ ║ ║ ║ ├──▶ .md",
-  "   ╰───────╯",
+  "╭───────────╮   ╻   ╭─╮ ╭─╮ ┌┬┐   ╭─╮ ╭─╮ ╭─╮ | /",
+  " │  ◈  ─  ◈  │   │   │ │ │ │ │││   ├─╯ ├─┤ │   |<",
+  " ├───────────┤   ╰── ╰─╯ ╰─╯ ┴ ┴   ╵   ╵ ╵ ╰─╯ | \\",
+  " ╰─╲╱╲╱╲╱╲╱──╯",
 ];
 
-export function Banner({ version, revealed = ART_ROWS }) {
+function Banner({ version, revealed = ART_ROWS }) {
   const taglineShown = revealed >= ART_ROWS;
 
   return h(
@@ -42,14 +43,7 @@ export function Banner({ version, revealed = ART_ROWS }) {
       Box,
       { flexDirection: "column", marginBottom: 1 },
       ...LOGO.map((line, i) =>
-        h(GradientText, {
-          key: `logo${i}`,
-          text: line,
-          from: PALETTE.logo[0],
-          to: PALETTE.logo[1],
-          row: i,
-          rows: LOGO.length,
-        })
+        h(GradientText, { key: `logo${i}`, text: line, from: PALETTE.logo[0] })
       )
     ),
 
@@ -61,18 +55,12 @@ export function Banner({ version, revealed = ART_ROWS }) {
             h(GradientText, {
               text: line,
               from: PALETTE.title[0],
-              to: PALETTE.title[1],
-              row: i,
-              rows: ART_ROWS,
               bold: true,
             }),
             h(Text, null, "  "),
             h(GradientText, {
               text: PACK[i],
               from: PALETTE.ctx[0],
-              to: PALETTE.ctx[1],
-              row: i,
-              rows: ART_ROWS,
               bold: true,
             })
           )
@@ -86,15 +74,11 @@ export function Banner({ version, revealed = ART_ROWS }) {
           h(GradientText, {
             text: `v${version} . Local-First . Zero-Config. Redacts credentials`,
             from: PALETTE.tagline[0],
-            to: PALETTE.tagline[1],
           }),
-          h(
-            Text,
-            { color: "white" },
-            "Local-first CLI that turns your codebase into LLM-ready context"
-          )
+          h(Text, { color: PALETTE.description }, "Local-first CLI that turns your codebase into LLM-ready context")
         )
       : null
   );
 }
+
 export const MemoBanner = React.memo(Banner);
