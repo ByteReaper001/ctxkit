@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { render, Box, Text, useApp, useInput } from "ink";
+import { render, Box, Text, Static, useApp, useInput } from "ink";
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,10 +15,6 @@ const pkg = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8")
 );
 const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-
-// Longest output shown in the result box. Longer output is cut so the
-// screen never grows taller than the window, which is what causes flicker.
-const MAX_RESULT_LINES = 12;
 
 // Splits a typed line into arguments, keeping quoted patterns together.
 function tokenize(line) {
@@ -66,51 +62,54 @@ function CommandRow({ usage, description }) {
   );
 }
 
-function ResultBox({ ok, text }) {
-  const lines = (text || "(no output)").split("\n");
-  const shown = lines.slice(0, MAX_RESULT_LINES);
-  const hidden = lines.length - shown.length;
-
+// Printed once into the terminal history. Full output, no cut-off.
+function ResultBox({ ok, label, text }) {
   return h(
     Box,
     {
+      flexDirection: "column",
       marginTop: 1,
       borderStyle: "round",
       borderColor: ok ? PALETTE.ok : PALETTE.error,
       paddingX: 1,
-      flexDirection: "column",
     },
-    h(Text, null, shown.join("\n")),
-    hidden > 0
-      ? h(Text, { dimColor: true }, `... ${hidden} more lines (run the command in your terminal to see all)`)
-      : null
+    h(Text, { bold: true, color: ok ? PALETTE.ok : PALETTE.error }, `▸ ${label}`),
+    h(Text, null, text || "(no output)")
   );
 }
 
 function App() {
   const { exit } = useApp();
   const revealed = useReveal(ART_ROWS);
+  const bannerDone = revealed >= ART_ROWS;
   const [selected, setSelected] = useState(0);
   const [buffer, setBuffer] = useState("");
   const [busy, setBusy] = useState(null);
-  const [result, setResult] = useState(null);
+  const [log, setLog] = useState([]);
+
+  // Static items print once, in order: banner first, then each result.
+  // The menu is the only part that redraws, and it always sits at the bottom.
+  const feed = bannerDone
+    ? [{ id: "banner", kind: "banner" }, ...log.map((e) => ({ ...e, kind: "result" }))]
+    : [];
 
   async function runArgs(label, args) {
     setBusy(label);
-    setResult(null);
+    let entry;
     try {
       const { stdout, stderr } = await execFileAsync(
         process.execPath,
         [BIN, ...args],
-        { cwd: process.cwd() }
+        { cwd: process.cwd(), maxBuffer: 50 * 1024 * 1024 }
       );
-      setResult({ ok: true, text: (stdout + stderr).trim() });
+      entry = { ok: true, text: (stdout + stderr).trimEnd() };
     } catch (err) {
-      setResult({
+      entry = {
         ok: false,
-        text: String(err.stderr || err.stdout || err.message).trim(),
-      });
+        text: String(err.stderr || err.stdout || err.message).trimEnd(),
+      };
     }
+    setLog((prev) => [...prev, { id: `${Date.now()}-${prev.length}`, label, ...entry }]);
     setBusy(null);
   }
 
@@ -130,7 +129,7 @@ function App() {
 
     if (first === "exit" || first === "quit") return exit();
     if (first === "clear") {
-      setResult(null);
+      setLog([]);
       return undefined;
     }
     return runArgs(`loom ${tokens.join(" ")}`, tokens);
@@ -172,7 +171,16 @@ function App() {
     Box,
     { flexDirection: "column", paddingX: 2 },
 
-    h(MemoBanner, { version: pkg.version, revealed }),
+    h(Static, { items: feed }, (item) =>
+      item.kind === "banner"
+        ? h(Box, { key: "banner", flexDirection: "column" },
+            h(MemoBanner, { version: pkg.version, revealed: ART_ROWS }))
+        : h(ResultBox, { key: item.id, ok: item.ok, label: item.label, text: item.text })
+    ),
+
+    bannerDone
+      ? null
+      : h(MemoBanner, { version: pkg.version, revealed }),
 
     h(
       Box,
@@ -199,7 +207,6 @@ function App() {
     ),
 
     busy ? h(Box, { marginTop: 1 }, h(Spinner, { label: `${busy}...` })) : null,
-    result ? h(ResultBox, result) : null,
 
     h(
       Box,
