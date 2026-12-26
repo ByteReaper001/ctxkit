@@ -16,6 +16,10 @@ const pkg = JSON.parse(
 );
 const FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
+// Longest output shown in the result box. Longer output is cut so the
+// screen never grows taller than the window, which is what causes flicker.
+const MAX_RESULT_LINES = 12;
+
 // Splits a typed line into arguments, keeping quoted patterns together.
 function tokenize(line) {
   const out = [];
@@ -63,6 +67,10 @@ function CommandRow({ usage, description }) {
 }
 
 function ResultBox({ ok, text }) {
+  const lines = (text || "(no output)").split("\n");
+  const shown = lines.slice(0, MAX_RESULT_LINES);
+  const hidden = lines.length - shown.length;
+
   return h(
     Box,
     {
@@ -72,7 +80,10 @@ function ResultBox({ ok, text }) {
       paddingX: 1,
       flexDirection: "column",
     },
-    h(Text, null, text || "(no output)")
+    h(Text, null, shown.join("\n")),
+    hidden > 0
+      ? h(Text, { dimColor: true }, `... ${hidden} more lines (run the command in your terminal to see all)`)
+      : null
   );
 }
 
@@ -83,12 +94,6 @@ function App() {
   const [buffer, setBuffer] = useState("");
   const [busy, setBusy] = useState(null);
   const [result, setResult] = useState(null);
-
-  // Ink redraws the whole screen when content is taller than the window,
-  // which is what causes the flicker. Show the full command list only when
-  // the window is tall enough to hold everything.
-  const rows = process.stdout.rows ?? 60;
-  const showCommands = rows >= 56;
 
   async function runArgs(label, args) {
     setBusy(label);
@@ -175,7 +180,6 @@ function App() {
       h(GradientText, {
         text: "What do you want to do with this project?",
         from: PALETTE.accent,
-        to: PALETTE.title[1],
         bold: true,
       }),
       ...MENU.map((item, i) =>
@@ -183,26 +187,19 @@ function App() {
       )
     ),
 
+    h(
+      Box,
+      { flexDirection: "column", marginTop: 1 },
+      h(GradientText, {
+        text: "Commands",
+        from: PALETTE.accent,
+        bold: true,
+      }),
+      ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))
+    ),
+
     busy ? h(Box, { marginTop: 1 }, h(Spinner, { label: `${busy}...` })) : null,
     result ? h(ResultBox, result) : null,
-
-    showCommands
-      ? h(
-          Box,
-          { flexDirection: "column", marginTop: 1 },
-          h(GradientText, {
-            text: "Commands",
-            from: PALETTE.accent,
-            to: PALETTE.title[1],
-            bold: true,
-          }),
-          ...COMMANDS.map((c) => h(CommandRow, { key: c.usage, ...c }))
-        )
-      : h(
-          Text,
-          { dimColor: true },
-          "Window is short: enlarge it to see all commands."
-        ),
 
     h(
       Box,
